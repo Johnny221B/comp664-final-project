@@ -1,4 +1,7 @@
+from pathlib import Path
+
 import pandas as pd
+import pytest
 
 from scripts.statistical_analysis import holm_adjust, load_aligned
 
@@ -8,6 +11,7 @@ def test_holm_adjustment_is_monotone_in_rank():
     assert adjusted.tolist() == [0.03, 0.08, 0.20]
 
 
+@pytest.mark.skipif(not Path("results/predictions").exists(), reason="per-example predictions are in the original repository")
 def test_seed42_outcomes_are_exhaustive():
     expected = {"id_official_strict": 1534, "ood_heldout_strict": 1195}
     allowed = {"all_correct", "all_wrong", "fusion_rescue", "fusion_regression"}

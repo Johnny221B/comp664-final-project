@@ -4,60 +4,129 @@
 
 Team: Ye Mon, Kaw Bu, Christian Jahnel, Akil Dickerson, Jingxuan Wu.
 
-This repository is a **public, curated migration** of a course research project developed before December 1, 2026. A new repository and new commits do **not** indicate that the experiments were conducted on the migration date.
+Reproducible multimodal classification of CrisisMMD v2.0 posts as informative
+or not informative. This repository implements the official text-only,
+image-only, and late-fusion baselines; evaluates in-distribution (ID) and
+California Wildfires held-out-event (OOD) splits; and adds modality dropout.
 
-Original project and full experiment archive: https://github.com/Johnny221B/comp664-project5-crisismmd
+This is a curated version of the original project repository,
+[comp664-project5-crisismmd](https://github.com/Johnny221B/comp664-project5-crisismmd).
+It contains the source code, configurations, tests, reports, aggregate results,
+figures, and environment snapshot. Trained checkpoints, data manifests,
+per-example predictions, per-run logs, and qualitative case figures are kept in
+the original repository.
 
-## Research questions
+## Completed milestones
 
-1. Does text-image late fusion improve informative/not-informative classification on both the official in-distribution CrisisMMD v2.0 evaluation and a held-out California Wildfires event?
-2. Does training with modality dropout increase robustness when one modality is missing, and what trade-offs occur when both are available?
-
-## Approach
-
-- **Text-only:** frozen DistilBERT (768-dimensional leading-token representation)
-- **Image-only:** frozen ImageNet ResNet-18 (512-dimensional pooled representation)
-- **Late fusion:** concatenate embeddings and train an MLP (hidden dimension 256)
-- **Modality dropout:** compare a matched presence-indicator control with a training variant that masks at most one modality with probability 0.2
-
-The original study completed **30 formal runs** across ID/OOD protocols and random seeds 42, 123, and 2026. Primary metrics are Accuracy and Macro-F1. Analysis includes tweet-grouped paired bootstrap, exact McNemar testing, and Holm correction.
+- **M0:** environment capture, data audit, image validation, leakage checks,
+  and strict manifests.
+- **M1:** frozen DistilBERT and ResNet-18 feature pipelines, three classifiers,
+  deterministic training, and tests.
+- **M2:** three-seed ID and OOD baseline experiments.
+- **M3:** aggregation, paired bootstrap tests, per-event results, domain-gap and
+  fusion error analyses.
+- **M4:** presence-indicator control versus modality dropout under both-, text-
+  only-, and image-only-input conditions.
 
 ## Main results
 
+Mean ± sample standard deviation over seeds 42, 123, and 2026:
+
 | Protocol | Model | Accuracy | Macro-F1 |
-| --- | --- | ---: | ---: |
-| ID | Text only | 0.8557 ± 0.0040 | 0.8360 ± 0.0032 |
-| ID | Image only | 0.8253 ± 0.0011 | 0.8013 ± 0.0025 |
-| ID | Late fusion | **0.8931 ± 0.0051** | **0.8794 ± 0.0052** |
-| California OOD | Text only | 0.7891 ± 0.0065 | 0.6735 ± 0.0027 |
-| California OOD | Image only | 0.7883 ± 0.0087 | 0.7260 ± 0.0078 |
-| California OOD | Late fusion | **0.8265 ± 0.0182** | **0.7577 ± 0.0167** |
+|---|---|---:|---:|
+| ID strict | Text | 0.8557 ± 0.0040 | 0.8360 ± 0.0032 |
+| ID strict | Image | 0.8253 ± 0.0011 | 0.8013 ± 0.0025 |
+| ID strict | Late fusion | **0.8931 ± 0.0051** | **0.8794 ± 0.0052** |
+| California OOD strict | Text | 0.7891 ± 0.0065 | 0.6735 ± 0.0027 |
+| California OOD strict | Image | 0.7883 ± 0.0087 | 0.7260 ± 0.0078 |
+| California OOD strict | Late fusion | **0.8265 ± 0.0182** | **0.7577 ± 0.0167** |
 
-Values are mean ± sample standard deviation across three seeds, not test-sample confidence intervals.
+M4 has a mixed trade-off: modality dropout substantially improves text-only
+robustness, while slightly reducing normal two-modality performance and not
+improving OOD image-only performance. See `reports/m4_status.md`.
 
-## Contents
+## Environment
 
-- `src/`, `scripts/`: complete model, training, preprocessing, and analysis source code
-- `configs/`: baseline and robustness experiment configurations
-- `tests/`: automated verification suite
-- `reports/`: methodology, audit, progress, and aggregated statistical analysis
-- `results/tables/`: **aggregate** tabular results
-- `figures/`: aggregate metrics, confusion matrices, and robustness visualizations
-
-## Data and reproduction
-
-CrisisMMD v2.0 is distributed by its creators. Download it from the official source, following the original repository's setup instructions. Install dependencies from `requirements.txt`, `requirements-m1.txt`, and the environment-matched PyTorch specification, then run:
+The recorded server used Python 3.11, PyTorch 2.11.0+cu128, torchvision
+0.26.0+cu128, and eight NVIDIA RTX A5000 GPUs. Exact snapshots are in
+`logs/m0/`; dependencies are in the requirement files.
 
 ```bash
-python scripts/download_data.py --source official --data-root data/raw
-python scripts/inspect_data.py --data-root data/raw --out reports/data_audit.md
-python scripts/prepare_manifests.py
-python scripts/validate_splits.py
-python scripts/validate_content_leakage.py
-python scripts/make_strict_manifests.py
-python -m pytest -q
+conda create -p .venv python=3.11 -y
+conda run -p .venv pip install -r requirements.txt
+conda run -p .venv pip install -r requirements-m1.txt
+# Install the CUDA-matched build described by requirements-torch-cu128.txt.
+conda run -p .venv pip install -e .
 ```
 
-**Public-release scope:** The migration intentionally excludes original data manifests containing social-media content/paths, per-example predictions, source-image qualitative montages, raw checkpoints, and extensive machine logs. They remain in the original repository; consult dataset terms and privacy considerations before redistributing them. Some historical report paths may reference files not included in this curated public copy.
+## Data preparation
 
-The original repository is the source of record for experiment provenance. Respect the CrisisMMD creators' dataset access and redistribution terms.
+CrisisMMD media is not redistributed. Download from the official source and
+verify archive SHA256
+`351b9be6123a5d5074407d792bfdddc1f470d4909f65ddd429b584d24607d43f`,
+then run:
+
+```bash
+.venv/bin/python scripts/download_data.py --source official --data-root data/raw
+.venv/bin/python scripts/inspect_data.py --data-root data/raw --out reports/data_audit.md
+.venv/bin/python scripts/prepare_manifests.py
+.venv/bin/python scripts/validate_splits.py
+.venv/bin/python scripts/validate_content_leakage.py
+.venv/bin/python scripts/make_strict_manifests.py
+```
+
+The resulting strict manifests contain 12,639 ID and 12,668 OOD samples after
+checksum-based duplicate removal.
+
+## Baseline reproduction
+
+Each command accepts `--seed {42,123,2026}` and an explicit CUDA device:
+
+```bash
+.venv/bin/python -m src.train --config configs/id_text.yaml --seed 42 --device cuda:0
+.venv/bin/python -m src.train --config configs/id_image.yaml --seed 42 --device cuda:1
+.venv/bin/python -m src.train --config configs/id_fusion.yaml --seed 42 --device cuda:2
+.venv/bin/python -m src.train --config configs/ood_text.yaml --seed 42 --device cuda:3
+.venv/bin/python -m src.train --config configs/ood_image.yaml --seed 42 --device cuda:4
+.venv/bin/python -m src.train --config configs/ood_fusion.yaml --seed 42 --device cuda:5
+```
+
+Repeat for all seeds, then aggregate:
+
+```bash
+.venv/bin/python scripts/aggregate_results.py
+.venv/bin/python scripts/compare_models.py
+.venv/bin/python scripts/error_analysis.py
+.venv/bin/python scripts/make_summary_figures.py
+.venv/bin/python scripts/statistical_analysis.py
+```
+
+## M4 reproduction
+
+Run every protocol/variant/seed combination (`id_official_strict` or
+`ood_heldout_strict`; `dropout` or `presence`; seeds 42, 123, 2026):
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 .venv/bin/python scripts/run_modality_dropout.py \
+  --protocol id_official_strict --variant dropout --seed 42 --device cuda:0
+.venv/bin/python scripts/aggregate_modality_dropout.py
+```
+
+## Verification and outputs
+
+```bash
+.venv/bin/python -m pytest -q
+```
+
+`test_seed42_outcomes_are_exhaustive` is skipped unless `results/predictions/`
+from the original repository is present.
+
+- `src/`, `scripts/`: model, training, preprocessing, and analysis code
+- `configs/`: experiment configuration
+- `tests/`: automated verification suite
+- `logs/m0/`: environment snapshot
+- `results/tables/`: aggregated metrics and comparisons
+- `figures/`: aggregate metric, confusion-matrix, and robustness plots
+- `reports/`: audit and milestone reports
+
+Final-report statistics are summarized in `reports/statistical_analysis.md`.
