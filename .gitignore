@@ -1,0 +1,28 @@
+# Large or redistributable inputs
+data/raw/
+data/processed/
+
+# Downloaded model assets and local environments
+.cache/
+.venv/
+.tmp/
+
+# Python/build products
+.pytest_cache/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Local editor and OS files
+.DS_Store
+.idea/
+.vscode/
+
+# Case montages contain CrisisMMD source images. Keep only the curated private-
+# course presentation panel; regenerate the larger candidate grids locally.
+figures/cases/*
+!figures/cases/qualitative_cases.png
+!figures/cases/qualitative_rescues.png
+!figures/cases/qualitative_regressions.png
